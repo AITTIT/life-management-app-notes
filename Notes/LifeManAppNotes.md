@@ -148,3 +148,10 @@ Sets this:
 Create a similar flow of what happens when pressing save, or other buttons.
 
 Continue with HomePage.xaml
+
+
+![alt text](image-14.png)
+
+![alt text](image-15.png)
+
+![alt text](image-16.png)
