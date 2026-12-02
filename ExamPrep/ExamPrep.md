@@ -240,3 +240,270 @@ This is a fundamental concept in C#, particularly when working with events, call
 ![alt text](image-9.png)
 
 ![alt text](image-10.png)
+
+## Classes and Inheritance
+
+![alt text](image-11.png)
+
+![alt text](image-12.png)
+
+
+
+## Record VS Classes
+
+In C#, **records** are reference types (or value types, if using `record struct`) designed primarily for representing data. Their main advantage over regular classes is that they provide several useful data-oriented features automatically, reducing boilerplate code.
+
+## **1. Value-based equality instead of reference-based equality**
+
+This is probably the most important difference.
+
+With regular classes, two objects are considered equal by default only if they reference the same object in memory.
+
+```
+public class Person
+{
+    public string Name { get; set; }
+    public int Age { get; set; }
+}
+
+Person person1 = new Person { Name = "John", Age = 25 };
+Person person2 = new Person { Name = "John", Age = 25 };
+
+Console.WriteLine(person1 == person2); // False
+```
+
+Even though the objects contain identical data, they are different objects.
+
+With records:
+
+```
+public record Person(string Name, int Age);
+
+Person person1 = new Person("John", 25);
+Person person2 = new Person("John", 25);
+
+Console.WriteLine(person1 == person2); // True
+```
+
+Records automatically implement value-based equality. Their properties are compared rather than their references.
+
+This is particularly useful when working with data objects, DTOs (Data Transfer Objects), and API responses.
+
+## **2. Less boilerplate code**
+
+Records can use a feature called *positional parameters* to automatically generate properties and a constructor.
+
+Instead of writing:
+
+```
+public class Person
+{
+    public string Name { get; set; }
+    public int Age { get; set; }
+
+    public Person(string name, int age)
+    {
+        Name = name;
+        Age = age;
+    }
+}
+```
+
+You can write:
+
+```
+public record Person(string Name, int Age);
+```
+
+This automatically provides:
+
+- A constructor accepting `Name` and `Age`.
+- Public properties for both parameters.
+- Value-based equality.
+- A suitable `GetHashCode()` implementation.
+- A `ToString()` implementation.
+
+That's quite a lot of functionality from one line!
+
+## **3. Immutability and&#x20;**`init`**&#x20;properties**
+
+Records are commonly used with immutable data.
+
+For example:
+
+```
+public record Person(string Name, int Age);
+```
+
+The generated properties have `init` setters, meaning they can be assigned during initialization but not modified afterward.
+
+```
+Person person = new Person("John", 25);
+
+person.Name = "Mike"; // Error
+```
+
+This makes records useful when you want objects to represent data that shouldn't change unexpectedly.
+
+However, records are not necessarily completely immutable. You can explicitly define properties with ordinary setters:
+
+```
+public record Person
+{
+    public string Name { get; set; }
+}
+```
+
+## **4. Non-destructive modification with&#x20;**`with`
+
+Records support the `with` expression, which allows you to create a copy of an existing record with some modified properties.
+
+```
+public record Person(string Name, int Age);
+
+Person person1 = new Person("John", 25);
+
+Person person2 = person1 with { Age = 30 };
+```
+
+Now:
+
+```
+Console.WriteLine(person1.Age); // 25
+Console.WriteLine(person2.Age); // 30
+```
+
+`person1` remains unchanged. `person2` is a new object with a modified copy of the original data.
+
+This is particularly useful when working with immutable objects.
+
+## **5. Automatic readable string representation**
+
+Records also automatically generate a `ToString()` implementation.
+
+```
+public record Person(string Name, int Age);
+
+Person person = new Person("John", 25);
+
+Console.WriteLine(person);
+```
+
+Output:
+
+```
+Person { Name = John, Age = 25 }
+```
+
+With a regular class, you would generally need to override `ToString()` yourself to achieve this.
+
+## **6. Summary: Classes vs. Records**
+
+| Feature                         | Class                     | Record                                     |
+| ------------------------------- | ------------------------- | ------------------------------------------ |
+| Reference type by default       | Yes                       | Yes                                        |
+| Value-based equality by default | No                        | Yes                                        |
+| Automatic constructor           | No (unless parameterless) | Yes, with positional syntax                |
+| Automatic properties            | No                        | Yes, with positional syntax                |
+| `with` expressions              | No                        | Yes                                        |
+| Readable `ToString()`           | No (default is type name) | Yes                                        |
+| Immutability by default         | No                        | Positional record properties are init-only |
+
+**When should you use records?**
+
+- **Records:** When representing data, such as API responses, DTOs, configuration objects, or other objects where the actual data matters more than object identity.
+- **Classes:** When representing objects with identity, behavior, mutable state, and more complex lifecycles.
+
+One final distinction worth knowing: C# also has `record struct`, which is a value type rather than a reference type. The ordinary `record` keyword creates a reference type, just like `class`.
+
+
+## Built-in Delegates
+
+![alt text](image-13.png)
+
+## Event Handler arguments
+
+Yes, they are required by the `EventHandler` delegate's signature, even if you don't actually use them in your method.
+
+## **1. The arguments in&#x20;**`.Invoke(this, EventArgs.Empty)`
+
+You declared the event as:
+
+```
+public event EventHandler? Elapsed;
+```
+
+The built-in `EventHandler` delegate has this signature:
+
+```
+public delegate void EventHandler(object? sender, EventArgs e);
+```
+
+Therefore, any invocation of this event must supply two arguments:
+
+1. `sender`: An object identifying what raised the event.
+2. `e`: An object containing additional information about the event.
+
+In your example:
+
+```
+Elapsed?.Invoke(this, EventArgs.Empty);
+```
+
+- `this` refers to the current `Timer` object. It tells subscribers which object raised the event.
+- `EventArgs.Empty` is a predefined empty `EventArgs` instance. It indicates that the event doesn't carry any additional information.
+
+You could imagine another object raising the same event, in which case `sender` would identify that object instead.
+
+## **2. The arguments in&#x20;**`(sender, e)`
+
+Now consider the subscription:
+
+```
+t.Elapsed += (sender, e) => Console.WriteLine("Tick!");
+```
+
+This is a lambda expression that defines the method to execute when the event occurs.
+
+The important thing is that **the lambda must match the delegate's signature**.
+
+Since `Elapsed` uses `EventHandler`, the lambda must accept two parameters:
+
+```
+(object? sender, EventArgs e) => ...
+```
+
+The compiler can infer their types, so you don't need to explicitly declare them.
+
+The names `sender` and `e` are not special C# keywords. You could write:
+
+```
+t.Elapsed += (myObject, eventArguments) =>
+{
+    Console.WriteLine("Tick!");
+};
+```
+
+Or even:
+
+```
+t.Elapsed += (_, _) =>
+{
+    Console.WriteLine("Tick!");
+};
+```
+
+The underscore indicates that you don't intend to use those parameters.
+
+
+## LINQs
+
+Deferred Execution = Lykätty suorittaminen
+
+A method's signature in C# consists of:
+- **The method name.**
+- **The number, types, and order of its parameters.**
+
+![alt text](image-14.png)
+
+![alt text](image-15.png)
